@@ -1,26 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #fbf8f3;
+  --ink: #3d3a36;
+  --muted: #8a857e;
+  --line: #e8e2d9;
+  --accent: #8cc7be;
+  --soft: #e6f4f1;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-body), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #f3efe8;
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* 손글씨 제목 */
+.hand {
+  font-family: var(--font-hand), cursive;
+}
+
+/* 다이어리 한 장 */
+.paper {
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line);
+}
+
+/* 줄 노트 */
+.lined {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--line) 31px,
+    var(--line) 32px
+  );
 }
