@@ -112,7 +112,7 @@ export function PlannerApp() {
               <button
                 key={i}
                 onClick={() => openMonth(`${year}-${String(i + 1).padStart(2, "0")}-01`)}
-                className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold transition md:rounded-l-none md:rounded-r-lg md:px-2 md:py-2.5 ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition md:rounded-l-none md:rounded-r-lg md:px-2 md:py-2.5 ${
                   active ? "md:translate-x-1 md:pl-3" : "opacity-80 hover:opacity-100"
                 } ${i === activeMonth ? "ring-1 ring-[var(--ink)]/30" : ""}`}
                 style={{ background: active ? c.accent : c.soft, color: "var(--ink)" }}
