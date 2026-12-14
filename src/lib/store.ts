@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { addDays, nowIso, toKey } from "./date";
+import { diffDays, MAX_REPEAT, repeatDates, spanOf, type Repeat, type Scope } from "./events";
 import type { DayLog, Entry, PlannerData, Settings, Sticker } from "./types";
 
 // 시안 단계에서는 브라우저 localStorage 를 "앱 DB" 대신 씁니다.
@@ -91,11 +92,79 @@ function commit(next: PlannerData) {
 
 const update = (fn: (d: PlannerData) => PlannerData) => commit(fn(getSnapshot()));
 
+type NewEntry = Omit<Entry, "id" | "updatedAt" | "deleted" | "done" | "period"> & Partial<Entry>;
+
 export const actions = {
-  addEntry(p: Omit<Entry, "id" | "updatedAt" | "deleted" | "done" | "period"> & Partial<Entry>) {
+  addEntry(p: NewEntry) {
     const entry: Entry = { id: uid(), period: "day", done: false, deleted: false, ...p, updatedAt: nowIso() };
     update((d) => ({ ...d, entries: [...d.entries, entry] }));
     return entry.id;
+  },
+  /** 일정 등록. 반복이면 until 까지 회차를 미리 만들고, 만든 개수를 돌려줍니다. */
+  addRepeated(p: NewEntry, repeat: Repeat, until: string) {
+    const dates = repeatDates(p.date, repeat, until);
+    if (dates.length > MAX_REPEAT) return 0;
+    const span = spanOf(p), seriesId = repeat === "none" ? undefined : uid(), updatedAt = nowIso();
+    const made: Entry[] = dates.map((date) => ({
+      period: "day", done: false, deleted: false, ...p,
+      id: uid(), date, endDate: span ? addDays(date, span) : undefined, seriesId, updatedAt,
+    }));
+    update((d) => ({ ...d, entries: [...d.entries, ...made] }));
+    return made.length;
+  },
+  /** 이미 있는 일정 하나를 반복 일정으로 바꿉니다. */
+  repeatExisting(id: string, patch: Partial<Entry>, repeat: Repeat, until: string) {
+    const d = getSnapshot(), old = d.entries.find((e) => e.id === id);
+    if (!old) return 0;
+    const first: Entry = { ...old, ...patch, seriesId: uid(), updatedAt: nowIso() };
+    const dates = repeatDates(first.date, repeat, until);
+    if (dates.length > MAX_REPEAT) return 0;
+    const span = spanOf(first);
+    const rest = dates.filter((date) => date !== first.date).map((date) => ({
+      ...first, id: uid(), date, endDate: span ? addDays(date, span) : undefined,
+    }));
+    commit({ ...d, entries: [...d.entries.map((e) => (e.id === id ? first : e)), ...rest] });
+    return rest.length + 1;
+  },
+  /** 반복 일정 수정. 바꾼 항목만 다른 회차에도 적용해서 회차별로 고친 내용은 남깁니다. */
+  editSeries(id: string, patch: Partial<Entry>, scope: Scope) {
+    const d = getSnapshot(), old = d.entries.find((e) => e.id === id);
+    if (!old) return;
+    if (scope === "one" || !old.seriesId) return actions.moveEntry(id, patch);
+    const next = { ...old, ...patch };
+    const changed: Partial<Entry> = Object.fromEntries(
+      Object.entries(patch).filter(([k, v]) => !["date", "endDate"].includes(k) && v !== old[k as keyof Entry]),
+    );
+    if ("startTime" in changed || "endTime" in changed) Object.assign(changed, { startTime: next.startTime, endTime: next.endTime });
+    const delta = diffDays(old.date, next.date), newSpan = spanOf(next), spanChanged = newSpan !== spanOf(old);
+    const updatedAt = nowIso();
+    commit({
+      ...d,
+      entries: d.entries.map((e) => {
+        if (e.deleted || e.seriesId !== old.seriesId || (scope === "following" && e.date < old.date)) return e;
+        const date = addDays(e.date, delta), span = spanChanged ? newSpan : spanOf(e);
+        return { ...e, ...changed, date, endDate: span ? addDays(date, span) : undefined, updatedAt };
+      }),
+    });
+  },
+  deleteSeries(id: string, scope: Scope) {
+    const d = getSnapshot(), old = d.entries.find((e) => e.id === id);
+    if (!old) return;
+    if (scope === "one" || !old.seriesId) return actions.deleteEntry(id);
+    const updatedAt = nowIso();
+    update((d) => ({
+      ...d,
+      entries: d.entries.map((e) =>
+        e.seriesId === old.seriesId && (scope === "all" || e.date >= old.date) ? { ...e, deleted: true, updatedAt } : e,
+      ),
+    }));
+  },
+  restoreSeries(seriesId: string) {
+    const updatedAt = nowIso();
+    update((d) => ({
+      ...d,
+      entries: d.entries.map((e) => (e.deleted && e.seriesId === seriesId ? { ...e, deleted: false, updatedAt } : e)),
+    }));
   },
   moveEntry(id:string,patch:Partial<Entry>){
     const d=getSnapshot(),old=d.entries.find(e=>e.id===id);

@@ -1,6 +1,7 @@
 "use client";
 
 import {summary} from "@/lib/times";
+import {byTime,occursOn} from "@/lib/events";
 import { addMonths, fromKey, monthGrid, monthStart, MONTHS_EN, weekdayLabels } from "@/lib/date";
 import { actions, liveEntries } from "@/lib/store";
 import { CATEGORIES } from "@/lib/theme";
@@ -60,8 +61,8 @@ export function MonthlyView({
           <div className="grid grid-cols-7">
             {days.map((day) => {
               const inMonth = day.startsWith(ym);
-              const daily=all.filter(e=>e.date===day&&e.period==="day");
-              const items=daily.filter(e=>e.kind==="event");
+              const daily=all.filter(e=>e.period==="day"&&occursOn(e,day));
+              const items=daily.filter(e=>e.kind==="event").sort(byTime);
               const tasks=daily.filter(e=>e.kind==="todo"), notes=daily.filter(e=>e.kind==="memo"&&e.body).length;
               const mood = data.dayLogs[day]?.mood;
               const dow = fromKey(day).getDay();

@@ -16,6 +16,8 @@ export interface Entry {
   date: string;
   /** 노션: date (end). YYYY-MM-DD, 하루짜리면 비움 */
   endDate?: string;
+  /** 반복으로 만든 일정끼리 같은 값 */
+  seriesId?: string;
   /** HH:MM, 종일이면 비움 */
   startTime?: string;
   endTime?: string;
