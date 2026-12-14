@@ -74,3 +74,23 @@ export function repeatDates(start: string, repeat: Repeat, until: string): strin
   }
   return out;
 }
+
+const hhmm = (minutes: number) =>
+  String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** 1시간 뒤. 하루의 끝(24:00)을 넘기지 않습니다. */
+export const plusHour = (time: string) => hhmm(Math.min(toMinutes(time) + 60, 24 * 60));
+
+/** 정시 목록에, 이미 저장된 30분·10분 단위 시각이 있으면 함께 넣습니다. */
+export function hourOptions(from: number, to: number, current: string) {
+  const list = Array.from({ length: to - from + 1 }, (_, i) => hhmm((from + i) * 60));
+  return list.includes(current) ? list : [...list, current].sort();
+}
+
+/** "09:00" → "오전 9:00" */
+export function koreanTime(time: string) {
+  if (time === "24:00") return "밤 12:00";
+  const hour = Number(time.slice(0, 2));
+  return (hour < 12 ? "오전 " : "오후 ") + (hour % 12 || 12) + time.slice(2);
+}
