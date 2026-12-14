@@ -84,9 +84,6 @@ export function PlannerApp() {
               />
             ))}
           </div>
-          <button onClick={() => actions.reset()} className="mt-4 text-xs text-[var(--muted)] underline">
-            예시 데이터로 되돌리기
-          </button>
         </div>
       </nav>
 
