@@ -1,5 +1,6 @@
 "use client";
 
+import {Editor} from "./Editor";
 import { useState } from "react";
 import { addDays, fromKey, MONTHS_EN, pad, WEEKDAYS } from "@/lib/date";
 import { actions, liveEntries } from "@/lib/store";
@@ -11,10 +12,11 @@ const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06 ~ 23시
 const MOODS = ["😊", "😌", "😐", "😢", "😠", "🥱"];
 
 export function DailyView({ data, date, onDate }: { data: PlannerData; date: string; onDate: (d: string) => void }) {
-  const entries = liveEntries(data).filter((e) => e.date === date);
-  const events = entries.filter((e) => e.kind === "event" || e.kind === "timeblock");
+  const entries = liveEntries(data).filter((e) => e.date === date && e.period==="day");
+  const events = entries.filter((e) => e.kind === "event" || e.track === "plan");
   const todos = entries.filter((e) => e.kind === "todo");
   const memo = entries.find((e) => e.kind === "memo");
+  const [early,setEarly]=useState(false);
   const log = data.dayLogs[date];
   const d = fromKey(date);
   const allDay = events.filter((e) => !e.startTime);
@@ -49,8 +51,9 @@ export function DailyView({ data, date, onDate }: { data: PlannerData; date: str
               ))}
             </div>
           )}
+          <button className="text-xs py-2" onClick={()=>setEarly(!early)}>{early?"새벽 접기":"새벽 0–5시 펼치기"}</button>
           <ol className="border-t border-[var(--line)]">
-            {HOURS.map((h) => (
+            {(early?[0,1,2,3,4,5,...HOURS]:HOURS).map((h) => (
               <HourRow key={h} hour={h} date={date} events={events.filter((e) => e.startTime && Number(e.startTime.slice(0, 2)) === h)} />
             ))}
           </ol>
@@ -73,6 +76,7 @@ export function DailyView({ data, date, onDate }: { data: PlannerData; date: str
 
           <section aria-label="메모">
             <SectionTitle>MEMO</SectionTitle>
+            {entries.filter(e=>e.kind==="memo"&&e!==memo).map(e=><div className="record" key={e.id}>{e.body}<Editor entry={e} date={date}/></div>)}
             <textarea
               key={memo?.id ?? `new-${date}`}
               className="lined min-h-36 w-full resize-y bg-transparent px-1 leading-8 outline-none"
@@ -166,14 +170,14 @@ function EventChip({ entry }: { entry: Entry }) {
       style={{ background: `${color}55`, borderLeft: `3px solid ${color}` }}
     >
       {entry.startTime && <span className="text-xs tabular-nums text-[var(--muted)]">{entry.startTime}</span>}
-      {entry.title}
-      <button
+      {entry.title} {entry.endTime&&"–"+entry.endTime}
+      {entry.track?<small>계획</small>:<><Editor date={entry.date} entry={entry}/><button
         onClick={() => actions.deleteEntry(entry.id)}
         className="text-xs text-[var(--muted)] opacity-0 group-hover/chip:opacity-100"
         aria-label={`${entry.title} 삭제`}
       >
         ✕
-      </button>
+      </button></>}
     </span>
   );
 }
@@ -191,6 +195,7 @@ function TodoRow({ entry }: { entry: Entry }) {
       />
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
       <span className={`flex-1 ${entry.done ? "text-[var(--muted)] line-through" : ""}`}>{entry.title}</span>
+      <Editor date={entry.date} entry={entry}/>
       {entry.priority === "high" && <span className="rounded bg-rose-100 px-1.5 text-xs text-rose-500">중요</span>}
       <button onClick={() => actions.deleteEntry(entry.id)} className="text-xs text-[var(--muted)] opacity-0 group-hover:opacity-100" aria-label={`${entry.title} 삭제`}>
         ✕

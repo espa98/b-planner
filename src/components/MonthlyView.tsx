@@ -1,5 +1,6 @@
 "use client";
 
+import {summary} from "@/lib/times";
 import { addMonths, fromKey, monthGrid, monthStart, MONTHS_EN, weekdayLabels } from "@/lib/date";
 import { actions, liveEntries } from "@/lib/store";
 import { CATEGORIES } from "@/lib/theme";
@@ -59,7 +60,9 @@ export function MonthlyView({
           <div className="grid grid-cols-7">
             {days.map((day) => {
               const inMonth = day.startsWith(ym);
-              const items = all.filter((e) => e.date === day && (e.kind === "event" || e.kind === "todo"));
+              const daily=all.filter(e=>e.date===day&&e.period==="day");
+              const items=daily.filter(e=>e.kind==="event");
+              const tasks=daily.filter(e=>e.kind==="todo"), notes=daily.filter(e=>e.kind==="memo"&&e.body).length;
               const mood = data.dayLogs[day]?.mood;
               const dow = fromKey(day).getDay();
               return (
@@ -81,12 +84,14 @@ export function MonthlyView({
                     </span>
                     {mood && <span className="text-sm">{mood}</span>}
                   </span>
-                  {items.slice(0, 3).map((e) => {
+                  <span className="text-[10px] sm:hidden">{items.length>0&&"●"+items.length}</span>
+                  <span className="text-[10px]">{tasks.length>0&&"✓"+tasks.filter(t=>t.done).length+"/"+tasks.length} {notes>0&&"✎"+notes}</span>
+                  {items.slice(0, 2).map((e) => {
                     const c = e.category ? CATEGORIES[e.category].color : "var(--accent)";
                     return (
                       <span
                         key={e.id}
-                        className={`truncate rounded px-1 text-[11px] leading-4 ${e.done ? "line-through opacity-60" : ""}`}
+                        className={`hidden sm:block truncate rounded px-1 text-[11px] leading-4 ${e.done ? "line-through opacity-60" : ""}`}
                         style={{ background: `${c}55` }}
                       >
                         {e.kind === "todo" ? "☐ " : ""}
@@ -94,7 +99,7 @@ export function MonthlyView({
                       </span>
                     );
                   })}
-                  {items.length > 3 && <span className="px-1 text-[11px] text-[var(--muted)]">+{items.length - 3}개 더</span>}
+                  {items.length > 2 && <span className="px-1 text-[11px] text-[var(--muted)]">+{items.length - 2}개 더</span>}
                 </button>
               );
             })}
@@ -102,6 +107,8 @@ export function MonthlyView({
         </section>
 
         <aside className="flex flex-col gap-6">
+          <p className="text-sm">{summary(all.filter(e=>e.date.startsWith(ym)))}</p>
+          <details><summary>미완료 할 일</summary>{all.filter(e=>e.kind==="todo"&&!e.done&&e.date.startsWith(ym)).map(e=><button key={e.id} className="block py-1 text-sm" onClick={()=>onOpenDay(e.date)}>{e.date.slice(8)}일 · {e.title}</button>)}</details>
           <section aria-label="이달의 목표">
             <SectionTitle>MONTHLY GOALS</SectionTitle>
             <ul>

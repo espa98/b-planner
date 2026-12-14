@@ -19,6 +19,10 @@ export interface Entry {
   /** HH:MM, 종일이면 비움 */
   startTime?: string;
   endTime?: string;
+  track?: "plan" | "actual";
+  timeClass?: "focus" | "life" | "rest";
+  taskId?: string;
+  pinned?: boolean;
   /** 노션: select. 목표가 어느 기간 것인지 */
   period: PeriodUnit;
   /** 노션: checkbox */
@@ -37,13 +41,14 @@ export interface Entry {
   deleted: boolean;
 }
 
-export type StickerView = "daily" | "monthly";
+export type StickerView = "daily" | "monthly" | "weekly";
 
 /** 스티커와 포스트잇 (앱 전용, 노션으로 보내지 않음) */
 export interface Sticker {
   id: string;
   type: "sticker" | "note";
   /** type=sticker 일 때 스티커 종류 */
+  pinned?: boolean;
   art?: string;
   /** type=note 일 때 글과 색 */
   text?: string;
@@ -70,6 +75,8 @@ export type ThemeId = "mint" | "lavender" | "peach" | "sky" | "beige";
 
 export interface Settings {
   theme: ThemeId;
+  blocks?: string[];
+  hidden?: string[];
   weekStartsOn: 0 | 1;
 }
 

@@ -84,7 +84,7 @@ function commit(next: PlannerData) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
-    /* 저장 공간 부족 등은 시안에서는 무시 */
+    window.alert("기기에 저장하지 못했습니다. 새로고침 전에 백업을 내려받으세요.")
   }
   listeners.forEach((l) => l());
 }
@@ -96,6 +96,16 @@ export const actions = {
     const entry: Entry = { id: uid(), period: "day", done: false, deleted: false, ...p, updatedAt: nowIso() };
     update((d) => ({ ...d, entries: [...d.entries, entry] }));
     return entry.id;
+  },
+  moveEntry(id:string,patch:Partial<Entry>){
+    const d=getSnapshot(),old=d.entries.find(e=>e.id===id);
+    if(!old)return;
+    const plans=d.entries.filter(e=>!e.deleted&&e.taskId===id&&e.track==="plan"&&e.date===old.date);
+    const move=patch.date&&patch.date!==old.date&&plans.length&&confirm("연결된 계획 시간도 옮길까요?");
+    if(move&&plans.some(p=>d.entries.some(e=>!e.deleted&&e.date===patch.date&&e.track==="plan"&&e.startTime!<p.endTime!&&e.endTime!>p.startTime!))){
+      alert("옮길 날짜에 겹치는 계획이 있습니다. 기존 계획을 정리하거나 할 일만 이동하세요.");return;
+    }
+    commit({...d,entries:d.entries.map(e=>e.id===id?{...e,...patch,updatedAt:nowIso()}:plans.includes(e)?{...e,title:patch.title||e.title,date:move?patch.date!:e.date,updatedAt:nowIso()}:e)});
   },
   updateEntry(id: string, patch: Partial<Entry>) {
     update((d) => ({
@@ -122,7 +132,10 @@ export const actions = {
   setSettings(patch: Partial<Settings>) {
     update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
   },
+  restore(next: PlannerData) { commit(next); },
+  replaceEntries(entries: Entry[]) { update(d => ({...d, entries})); },
   reset() {
+    if (!confirm("현재 기록을 모두 예시로 교체할까요? 기존 기록은 되돌릴 수 없습니다.")) return;
     commit(seed(toKey(new Date())));
   },
 };

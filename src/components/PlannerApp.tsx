@@ -1,25 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { monthStart, toKey } from "@/lib/date";
+import {Home,Week,Year} from "./Overview";
+import {Sheet} from "./Sheet";
+import {Editor,Library} from "./Editor";
+import {monthStart, toKey } from "@/lib/date";
 import { actions, usePlanner } from "@/lib/store";
 import { tabColor, THEMES } from "@/lib/theme";
 import { DailyView } from "./DailyView";
 import { MonthlyView } from "./MonthlyView";
 
-type View = "dashboard" | "yearly" | "monthly" | "weekly" | "daily";
+type View = "library"|"sheet"| "dashboard" | "yearly" | "monthly" | "weekly" | "daily";
 
-const NAV: { id: View; label: string; ready: boolean }[] = [
-  { id: "dashboard", label: "대시보드", ready: false },
-  { id: "yearly", label: "연간", ready: false },
-  { id: "monthly", label: "월간", ready: true },
-  { id: "weekly", label: "주간", ready: false },
-  { id: "daily", label: "일간", ready: true },
-];
+const NAV: { id: View; label: string;  }[] = [
+  { id: "dashboard", label: "홈" },
+  { id: "yearly", label: "연간" },
+  { id: "monthly", label: "월간" },
+  { id: "weekly", label: "주간" },
+  { id: "daily", label: "일간" },
+{id:"sheet",label:"10분"},{id:"library",label:"메모"}];
 
 export function PlannerApp() {
   const data = usePlanner();
-  const [view, setView] = useState<View>("daily");
+  const [view, setView] = useState<View>("dashboard");
   const [picked, setPicked] = useState<string | null>(null);
 
   if (!data) {
@@ -42,6 +45,7 @@ export function PlannerApp() {
     setView("monthly");
   };
 
+  const props={data,date,today,onDate:setPicked,openDay,openMonth};
   return (
     <div
       className="flex min-h-dvh flex-col md:flex-row"
@@ -50,18 +54,18 @@ export function PlannerApp() {
       {/* 화면 메뉴: 데스크톱은 왼쪽, 모바일은 아래 */}
       <nav
         aria-label="화면 메뉴"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--line)] bg-[var(--paper)] md:static md:w-44 md:flex-col md:border-t-0 md:border-r md:p-4"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--line)] bg-[var(--paper)] md:static md:w-40 md:shrink-0 md:flex-col md:border-t-0 md:border-r md:p-4"
       >
         <p className="hand mb-6 hidden text-3xl md:block">B-Planner</p>
         {NAV.map((n) => (
           <button
             key={n.id}
-            disabled={!n.ready}
-            onClick={() => (n.id === "daily" ? openDay(date) : setView(n.id))}
+            aria-current={view===n.id?"page":undefined}
+            onClick={()=>{if(n.id==="dashboard")setPicked(null);setView(n.id)}}
             className={`flex-1 py-3 text-sm md:mb-1 md:flex-none md:rounded-lg md:px-3 md:py-2 md:text-left ${
               view === n.id ? "bg-[var(--soft)] font-semibold" : "text-[var(--ink)] hover:bg-[var(--soft)]"
             } disabled:cursor-not-allowed disabled:opacity-40`}
-            title={n.ready ? undefined : "다음 단계에서 만듭니다"}
+            
           >
             {n.label}
           </button>
@@ -111,7 +115,7 @@ export function PlannerApp() {
             return (
               <button
                 key={i}
-                onClick={() => openMonth(`${year}-${String(i + 1).padStart(2, "0")}-01`)}
+                onClick={() => openMonth(`${year}-${String(i + 1).padStart(2, "0")}-${String(Math.min(+date.slice(8),new Date(+year,i+1,0).getDate())).padStart(2,"0")}`)}
                 className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition md:rounded-l-none md:rounded-r-lg md:px-2 md:py-2.5 ${
                   active ? "md:translate-x-1 md:pl-3" : "opacity-80 hover:opacity-100"
                 } ${i === activeMonth ? "ring-1 ring-[var(--ink)]/30" : ""}`}
@@ -124,7 +128,17 @@ export function PlannerApp() {
           })}
         </div>
 
-        <div className={`w-full ${view === "monthly" ? "max-w-6xl" : "max-w-5xl"}`}>
+        <div className={`min-w-0 w-full ${view === "monthly" ? "max-w-6xl" : "max-w-5xl"}`}>
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <input type="date" className="min-w-0 rounded-lg bg-white p-2" aria-label="선택일" value={date} onChange={e=>{if(e.target.value)openDay(e.target.value)}}/>
+          <button className="pill" onClick={()=>openDay(today)}>오늘</button>
+          <Editor date={date}/>
+          <span className="ml-auto hidden text-xs text-stone-600 sm:block">이 브라우저에 저장</span></div>
+          {view==="dashboard"&&<Home {...props}/>}
+          {view==="weekly"&&<Week {...props}/>}
+          {view==="yearly"&&<Year {...props}/>}
+          {view==="sheet"&&<Sheet key={date} data={data} date={date}/>}
+          {view==="library"&&<Library data={data}/>}
           {view === "daily" && <DailyView data={data} date={date} onDate={setPicked} />}
           {view === "monthly" && (
             <MonthlyView data={data} month={monthStart(date)} today={today} onMonth={setPicked} onOpenDay={openDay} />

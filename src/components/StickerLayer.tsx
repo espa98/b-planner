@@ -8,11 +8,14 @@ import { STICKER_ART, StickerSvg } from "./StickerArt";
 
 /** 페이지 위에 스티커와 포스트잇을 띄우고 끌어서 옮길 수 있게 합니다. */
 export function StickerLayer({ stickers }: { stickers: Sticker[] }) {
+  const [editing,setEditing]=useState(false);
   const layerRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
-    <div ref={layerRef} className="pointer-events-none absolute inset-0 z-20" onPointerDown={() => setSelected(null)}>
+    <>{stickers.length>0&&<button className="pill relative z-30 mt-3" onClick={()=>{setSelected(null);setEditing(!editing)}}>{editing?"꾸미기 완료":"위치 · 꾸미기"}</button>}
+    {!editing&&<div className="flex flex-wrap gap-2 md:hidden">{stickers.map(s=>s.type==="note"?<p className="p-3" key={s.id} style={{background:NOTE_COLORS[s.color||"yellow"]}}>{s.text}</p>:<StickerSvg key={s.id} art={s.art||"star"}/>)}</div>}
+    <div ref={layerRef} className={"pointer-events-none absolute inset-0 z-20 "+(editing?"":"hidden md:block [&>*]:pointer-events-none!")} onPointerDown={() => setSelected(null)}>
       {stickers.map((s) => (
         <DraggableSticker
           key={s.id}
@@ -22,7 +25,7 @@ export function StickerLayer({ stickers }: { stickers: Sticker[] }) {
           onSelect={() => setSelected(s.id)}
         />
       ))}
-    </div>
+    </div></>
   );
 }
 
@@ -86,6 +89,7 @@ function DraggableSticker({
           style={{ background: NOTE_COLORS[sticker.color ?? "yellow"] }}
         >
           <div className="absolute -top-2 left-1/2 h-4 w-12 -translate-x-1/2 rotate-[-3deg] bg-white/60" />
+          {selected&&<button className="text-xs" onClick={()=>actions.updateSticker(sticker.id,{pinned:!sticker.pinned})}>{sticker.pinned?"고정 해제":"홈 고정"}</button>}
           <textarea
             aria-label="포스트잇 내용"
             className="hand h-20 w-full resize-none bg-transparent text-lg leading-6 outline-none"
