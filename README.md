@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# B-Planner
 
-## Getting Started
+나만 쓰는 파스텔 톤 디지털 플래너입니다. 웹, 태블릿, 모바일에서 같은 데이터를 보는 것이 목표입니다.
 
-First, run the development server:
+기획 문서: [1단계: 기능, 디자인, 데이터 모델 정리](https://claude.ai/artifact/XM4Ao9bD3Du7espTGiD7xG)
+
+## 지금 상태 (2단계: 클릭되는 시안)
+
+### 화면
+
+| 화면 | 할 수 있는 것 |
+| --- | --- |
+| 홈 | 오늘의 할 일과 시간표, 미니 달력, 이번 주 완료율, 고정·최근 메모, 지난 할 일을 오늘로 옮기기, 월별 바로가기. 블록은 숨기거나 순서를 바꿀 수 있음 |
+| 연간 | 12개월 미니 달력, 올해 목표, 월별 한 줄 회고 |
+| 월간 | 일간 기록이 자동으로 표시되는 달력, 이달의 목표와 메모, 미완료 할 일 |
+| 주간 | 7일의 일정·할 일·메모, 이번 주 목표, 미완료만 보기 |
+| 일간 | 시간별 일정(06~23시, 새벽 0~5시는 펼치기), 할 일, 메모, 오늘의 기분과 점수 |
+| 10분 | 계획/실제를 10분 칸에 칠하기(집중·생활·휴식), 계획대로 기록, 집중 시간 합계, 하루 회고 |
+| 메모 | 메모 검색과 홈 고정, JSON 백업·복원, 휴지통 |
+
+### 공통 기능
+
+- **빠른 기록:** 위쪽 `＋ 기록` 버튼으로 일정, 할 일, 메모를 추가. 핵심 할 일은 하루 3개까지
+- **월 탭:** 1월~12월 인덱스 탭 (데스크톱은 페이지 오른쪽, 모바일은 위쪽)
+- **스티커와 포스트잇:** 일간, 주간, 월간에 붙이는 내장 스티커 12종과 포스트잇 4색. `위치 · 꾸미기`를 켜면 옮기고 돌리고 크기 조절
+- **파스텔 테마:** 민트, 라벤더, 피치, 하늘색, 베이지
+
+### 저장
+
+데이터는 아직 브라우저(localStorage)에만 저장되어 기기끼리 공유되지 않습니다. 다른 브라우저로 옮기려면 메모 화면에서 JSON으로 내려받아 복원합니다. 3단계에서 DB로 옮깁니다.
+
+데이터 구조는 `src/lib/types.ts` 에 있고, 나중에 노션 데이터베이스와 1:1로 맞출 수 있게 짰습니다.
+
+## 실행
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+브라우저에서 http://localhost:3000 을 엽니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 스크린샷
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+처음 시안(일간, 월간) 때 찍은 것이라 지금 화면과 다른 부분이 있습니다.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| 일간 | 월간 (라벤더 테마) | 모바일 |
+| --- | --- | --- |
+| ![일간](docs/screenshots/daily.png) | ![월간](docs/screenshots/monthly-lav.png) | ![모바일](docs/screenshots/mobile-daily.png) |

@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local planning files (kept on PC only)
+/samples/
+/B-Planner 1단계 기능, 디자인, 데이터 모델 정리.md
+/B-Planner 시안.md
+/B-Planner_codex.html
