@@ -4,6 +4,7 @@ import {Editor} from "./Editor";
 import { useState } from "react";
 import { addDays, fromKey, MONTHS_EN, pad, WEEKDAYS } from "@/lib/date";
 import { actions, liveEntries } from "@/lib/store";
+import { byTime, occursOn, spanOf, timeLabel } from "@/lib/events";
 import { CATEGORIES } from "@/lib/theme";
 import type { CategoryId, Entry, PlannerData } from "@/lib/types";
 import { StickerLayer, StickerTray } from "./StickerLayer";
@@ -12,14 +13,16 @@ const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06 ~ 23시
 const MOODS = ["😊", "😌", "😐", "😢", "😠", "🥱"];
 
 export function DailyView({ data, date, onDate }: { data: PlannerData; date: string; onDate: (d: string) => void }) {
-  const entries = liveEntries(data).filter((e) => e.date === date && e.period==="day");
+  const entries = liveEntries(data).filter((e) => e.period==="day" && occursOn(e, date));
   const events = entries.filter((e) => e.kind === "event" || e.track === "plan");
   const todos = entries.filter((e) => e.kind === "todo");
   const memo = entries.find((e) => e.kind === "memo");
   const [early,setEarly]=useState(false);
   const log = data.dayLogs[date];
   const d = fromKey(date);
-  const allDay = events.filter((e) => !e.startTime);
+  // 시간이 없는 일정과, 앞날부터 이어지는 일정은 위쪽에 모읍니다.
+  const timed = (e: Entry) => !!e.startTime && e.date === date;
+  const allDay = events.filter((e) => !timed(e)).sort(byTime);
 
   return (
     <div className="paper relative mx-auto w-full max-w-5xl p-5 md:p-8">
@@ -40,21 +43,21 @@ export function DailyView({ data, date, onDate }: { data: PlannerData; date: str
         <StickerTray date={date} view="daily" />
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[1.1fr_1fr]">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         {/* 왼쪽 단: 시간별 일정 */}
         <section aria-label="시간별 일정">
           <SectionTitle>SCHEDULE</SectionTitle>
           {allDay.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {allDay.map((e) => (
-                <EventChip key={e.id} entry={e} />
+                <EventChip key={e.id} entry={e} day={date} />
               ))}
             </div>
           )}
           <button className="text-xs py-2" onClick={()=>setEarly(!early)}>{early?"새벽 접기":"새벽 0–5시 펼치기"}</button>
           <ol className="border-t border-[var(--line)]">
             {(early?[0,1,2,3,4,5,...HOURS]:HOURS).map((h) => (
-              <HourRow key={h} hour={h} date={date} events={events.filter((e) => e.startTime && Number(e.startTime.slice(0, 2)) === h)} />
+              <HourRow key={h} hour={h} date={date} events={events.filter((e) => timed(e) && Number(e.startTime!.slice(0, 2)) === h)} />
             ))}
           </ol>
         </section>
@@ -105,7 +108,7 @@ export function DailyView({ data, date, onDate }: { data: PlannerData; date: str
                 </button>
               ))}
             </div>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                 <button
                   key={n}
@@ -135,7 +138,7 @@ function HourRow({ hour, date, events }: { hour: number; date: string; events: E
       <span className="w-12 shrink-0 pt-0.5 text-xs tabular-nums text-[var(--muted)]">{pad(hour)}:00</span>
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
         {events.map((e) => (
-          <EventChip key={e.id} entry={e} />
+          <EventChip key={e.id} entry={e} day={date} />
         ))}
         {adding ? (
           <AddLine
@@ -162,19 +165,21 @@ function HourRow({ hour, date, events }: { hour: number; date: string; events: E
   );
 }
 
-function EventChip({ entry }: { entry: Entry }) {
+function EventChip({ entry, day }: { entry: Entry; day: string }) {
   const color = entry.category ? CATEGORIES[entry.category].color : "var(--accent)";
   return (
     <span
-      className="group/chip inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm"
+      className="group/chip inline-flex max-w-full flex-wrap items-center gap-x-1.5 break-keep rounded-md px-2 py-0.5 text-sm"
       style={{ background: `${color}55`, borderLeft: `3px solid ${color}` }}
     >
-      {entry.startTime && <span className="text-xs tabular-nums text-[var(--muted)]">{entry.startTime}</span>}
-      {entry.title} {entry.endTime&&"–"+entry.endTime}
+      {(spanOf(entry) > 0 || entry.startTime) && <span className="text-xs tabular-nums text-[var(--muted)]">{spanOf(entry) ? timeLabel(entry, day) : entry.startTime}</span>}
+      {entry.title} {!spanOf(entry) && entry.endTime && "–" + entry.endTime}
+      {spanOf(entry) > 0 && <small>{entry.date.slice(5)}~{entry.endDate!.slice(5)}</small>}
+      {entry.seriesId && <small aria-label="반복 일정">↻</small>}
       {entry.track?<small>계획</small>:<><Editor date={entry.date} entry={entry}/><button
         onClick={() => actions.deleteEntry(entry.id)}
         className="text-xs text-[var(--muted)] opacity-0 group-hover/chip:opacity-100"
-        aria-label={`${entry.title} 삭제`}
+        aria-label={entry.seriesId ? `${entry.title} 이 일정만 삭제` : `${entry.title} 삭제`}
       >
         ✕
       </button></>}
