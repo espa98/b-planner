@@ -1,6 +1,7 @@
 "use client";
 import {useRef,useState} from "react";
 import {actions,liveEntries,usePlanner} from "@/lib/store";
+import {TimeFields} from "./TimeFields";
 import {CATEGORIES,THEMES} from "@/lib/theme";
 import type {Entry,CategoryId,PlannerData} from "@/lib/types";
 import {diffDays,MAX_REPEAT,REPEATS,type Repeat,type Scope} from "@/lib/events";
@@ -10,10 +11,12 @@ export function Editor({date,entry}:{date:string;entry?:Entry}){
  const [kind,setKind]=useState(entry?.kind||"event");
  const [repeat,setRepeat]=useState<Repeat>("none");
  const scope=useRef<HTMLSelectElement>(null);
- const close=()=>{setRepeat("none");modal.current?.close()};
+ // 창을 닫을 때마다 입력칸을 처음 값으로 되돌립니다.
+ const [session,setSession]=useState(0);
+ const close=()=>modal.current?.close();
  return <><button className={entry?"text-xs underline":"pill"} aria-label={entry?entry.title+" 수정":"빠른 기록"} onClick={()=>modal.current?.showModal()}>{entry?"수정":"＋ 기록"}</button>
- <dialog ref={modal} className="editBox">
- <form key={entry?.updatedAt||date} onSubmit={ev=>{
+ <dialog ref={modal} className="editBox" onClose={()=>{setRepeat("none");setSession(n=>n+1)}}>
+ <form key={(entry?.updatedAt||date)+":"+session} onSubmit={ev=>{
  ev.preventDefault();
  const form=new FormData(ev.currentTarget);
  const val=(k:string)=>String(form.get(k)||"").trim();
@@ -43,10 +46,8 @@ export function Editor({date,entry}:{date:string;entry?:Entry}){
  <h2>{entry?"기록 수정":"빠른 기록"}</h2>
  {!entry&&<select aria-label="기록 유형" value={kind} onChange={ev=>setKind(ev.target.value as Entry["kind"])}><option value="event">일정</option><option value="todo">할 일</option><option value="memo">메모</option></select>}
  <textarea required aria-label="내용" name="title" placeholder="내용을 적어 보세요" defaultValue={entry?.body||entry?.title}/>
- <input type="date" aria-label="날짜" name="date" required defaultValue={entry?.date||date}/>
- {kind==="event"&&<><div className="flex gap-1"><input type="time" aria-label="시작" name="start" defaultValue={entry?.startTime}/><input type="time" aria-label="종료" name="end" defaultValue={entry?.endTime==="24:00"?"":entry?.endTime}/></div>
- <label className="grid gap-1 text-sm">종료일 (여러 날 일정)<input type="date" name="endDate" defaultValue={entry?.endDate}/></label>
- {!entry?.seriesId&&<select aria-label="반복" value={repeat} onChange={ev=>setRepeat(ev.target.value as Repeat)}>{Object.entries(REPEATS).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>}
+ <TimeFields entry={entry} date={date} timed={kind==="event"||kind==="todo"} ranged={kind==="event"}/>
+ {kind==="event"&&<>{!entry?.seriesId&&<select aria-label="반복" value={repeat} onChange={ev=>setRepeat(ev.target.value as Repeat)}>{Object.entries(REPEATS).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>}
  {repeat!=="none"&&<label className="grid gap-1 text-sm">반복 종료일<input type="date" name="until" required/></label>}</>}
  {entry?.seriesId&&<label className="grid gap-1 text-sm">반복 일정: 적용 범위<select ref={scope} defaultValue="one"><option value="one">이 일정만</option><option value="following">이 일정과 이후</option><option value="all">전체 반복</option></select></label>}
  {kind==="todo"&&<label><input type="checkbox" name="important" defaultChecked={entry?.priority==="high"}/> 오늘의 핵심</label>}

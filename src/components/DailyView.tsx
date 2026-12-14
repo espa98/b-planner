@@ -199,7 +199,9 @@ function TodoRow({ entry }: { entry: Entry }) {
         aria-label={entry.title}
       />
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
-      <span className={`flex-1 ${entry.done ? "text-[var(--muted)] line-through" : ""}`}>{entry.title}</span>
+      <span className={`flex-1 ${entry.done ? "text-[var(--muted)] line-through" : ""}`}>{entry.title}
+        {entry.startTime && <small className="ml-1.5 tabular-nums text-[var(--muted)]">{entry.startTime}{entry.endTime && "–" + entry.endTime}</small>}
+      </span>
       <Editor date={entry.date} entry={entry}/>
       {entry.priority === "high" && <span className="rounded bg-rose-100 px-1.5 text-xs text-rose-500">중요</span>}
       <button onClick={() => actions.deleteEntry(entry.id)} className="text-xs text-[var(--muted)] opacity-0 group-hover:opacity-100" aria-label={`${entry.title} 삭제`}>
