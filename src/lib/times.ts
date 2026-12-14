@@ -10,7 +10,7 @@ export function summary(entries:Entry[]){
  function minutes(track:Track){
  return entries.filter(e=>e.track===track&&e.timeClass==="focus").reduce((n,e)=>n+(slot(e.endTime!)-slot(e.startTime!))*10,0)
  }
- return "할 일 "+tasks.filter(e=>e.done).length+"/"+tasks.length+" 완료 · 집중 계획 "+minutes("plan")+"분 / 실제 "+minutes("actual")+"분";
+ return "할 일 "+tasks.filter(e=>e.done).length+"/"+tasks.length+" 완료 · 집중 계획 "+minutes("plan")+"분 / 실천 "+minutes("actual")+"분";
 }
 export function replaceRange(entries:Entry[],date:string,track:Track,start:number,end:number,paint:Partial<Entry>|null){
  const now=new Date().toISOString();
