@@ -60,7 +60,7 @@ export function Editor({date,entry}:{date:string;entry?:Entry}){
 function valid(d:PlannerData){
  if(d?.version!==1||!THEMES.some(t=>t.id===d.settings?.theme)||![0,1].includes(d.settings.weekStartsOn)||!d.dayLogs||!Array.isArray(d.entries)||!Array.isArray(d.stickers))return false;
  if(![d.settings.hidden,d.settings.blocks].every(x=>x===undefined||Array.isArray(x)&&x.every(k=>typeof k==="string")))return false;
- return d.entries.every(e=>e&&typeof e.id==="string"&&typeof e.title==="string"&&typeof e.updatedAt==="string"&&typeof e.date==="string"&&(!e.endDate||(typeof e.endDate==="string"&&e.endDate>=e.date))&&(!e.seriesId||typeof e.seriesId==="string")&&(!e.category||Object.hasOwn(CATEGORIES,e.category))&&(!e.track||(["actual","plan"].includes(e.track)&&/^([01]\d|2[0-3]):[0-5]0$/.test(e.startTime||"")&&/^(([01]\d|2[0-3]):[0-5]0|24:00)$/.test(e.endTime||"")&&e.startTime!<e.endTime!)))&&d.stickers.every(s=>s&&typeof s.id==="string"&&typeof s.x==="number"&&typeof s.y==="number");
+ return d.entries.every(e=>e&&typeof e.id==="string"&&typeof e.title==="string"&&typeof e.updatedAt==="string"&&typeof e.date==="string"&&(!e.endDate||(typeof e.endDate==="string"&&e.endDate>=e.date))&&(!e.seriesId||typeof e.seriesId==="string")&&[e.purpose,e.review].every(x=>x===undefined||typeof x==="string")&&(e.score===undefined||[1,2,3,4,5].includes(e.score))&&(!e.category||Object.hasOwn(CATEGORIES,e.category))&&(!e.track||(["actual","plan"].includes(e.track)&&/^([01]\d|2[0-3]):[0-5]0$/.test(e.startTime||"")&&/^(([01]\d|2[0-3]):[0-5]0|24:00)$/.test(e.endTime||"")&&e.startTime!<e.endTime!)))&&d.stickers.every(s=>s&&typeof s.id==="string"&&typeof s.x==="number"&&typeof s.y==="number");
 }
 export function Library({data}:{data:PlannerData}){
  const [q,setQ]=useState("");

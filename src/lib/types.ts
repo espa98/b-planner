@@ -24,6 +24,11 @@ export interface Entry {
   track?: "plan" | "actual";
   timeClass?: "focus" | "life" | "rest";
   taskId?: string;
+  /** 시간 계획의 목적 */
+  purpose?: string;
+  /** 실천 평가 점수(1~5)와 한 줄 평가 */
+  score?: number;
+  review?: string;
   pinned?: boolean;
   /** 노션: select. 목표가 어느 기간 것인지 */
   period: PeriodUnit;
