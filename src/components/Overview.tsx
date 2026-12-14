@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {addDays, addMonths, fromKey, monthGrid, pad, startOfWeek, weekdayLabels, WEEKDAYS} from "@/lib/date";
+import {addDays, addMonths, fromKey, monthGrid, startOfWeek, weekdayLabels, WEEKDAYS} from "@/lib/date";
 import {actions,liveEntries} from "@/lib/store";
 import type {Entry,PlannerData} from "@/lib/types";
 import {AddLine} from "./DailyView";
@@ -66,8 +66,7 @@ export function Home(p:Props){
  "미니 달력":<Mini {...p} date={today}/>,
  "이번 주":<><p>{summary(week)}</p><progress aria-label="주간 완료율" className="w-full" max={todos.length||1} value={progress}/></>,
  "고정 · 최근 메모":<>{data.stickers.filter(s=>s.pinned).map(s=><p className="mb-2 bg-yellow-100 p-2" key={s.id}>{s.text}</p>)}{all.filter(e=>e.kind==="memo"&&e.body).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.updatedAt.localeCompare(a.updatedAt)).slice(0,5).map(e=><button className="block w-full truncate py-1 text-left" key={e.id} onClick={()=>e.period==="month"?p.openMonth(e.date):openDay(e.date)}>{e.pinned?"★ ":""}{e.body}</button>)}</>,
- "지난 할 일":<Rows items={all.filter(e=>e.kind==="todo"&&!e.done&&e.date<today)} move={today}/>,
- "월별 바로가기":<div className="grid grid-cols-4 gap-1">{Array.from({length:12},(_,i)=><button className="rounded bg-[var(--soft)] py-2" key={i} onClick={()=>p.openMonth(today.slice(0,5)+pad(i+1)+"-01")}>{i+1}월</button>)}</div>
+ "지난 할 일":<Rows items={all.filter(e=>e.kind==="todo"&&!e.done&&e.date<today)} move={today}/>
  };
  const keys=Object.keys(cards),order=Array.from(new Set([...(data.settings.blocks||[]),...keys])).filter(k=>keys.includes(k)),hidden=data.settings.hidden||[];
  return <div className="paper journal"><header className="cover"><small>MY DAILY PLANNER</small><h1>{+today.slice(5,7)}월 {+today.slice(8)}일 {WEEKDAYS[fromKey(today).getDay()]}요일</h1><button onClick={()=>openDay(today)}>오늘의 다이어리 열기 →</button></header>
